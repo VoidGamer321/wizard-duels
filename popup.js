@@ -237,18 +237,37 @@ function renderSpellGrid(gridId, mode) {
     const onCooldown = s.type === "dragon" && player.dragonCooldown > 0;
     const onGlacisCD  = s.type === "ice" && player.glacisCooldown > 0;
     const noMana      = !isCounterMode && (s.manaCost || 0) > player.mana;
+    
+    // During counter mode: only enable spells that are valid counters or have counter effects
+    let isCounterable = false;
+    if (isCounterMode && incoming) {
+      // Valid type counter (gets glow effect)
+      if (isTypeCounter(incoming.type, s, player)) {
+        isCounterable = true;
+      }
+      // Deflecto always works as a reflection counter
+      else if (s.type === "deflect") {
+        isCounterable = true;
+      }
+      // Utility spells that work mid-combat
+      else if (s.effect && ["charge", "heal", "atk_up", "def_up", "purify"].includes(s.effect)) {
+        isCounterable = true;
+      }
+    }
+    const disabledInCounter = isCounterMode && !isCounterable;
+    
     const highlight   = isCounterMode && incoming && isTypeCounter(incoming.type, s, player);
-    const disabled    = onCooldown || onGlacisCD || noMana;
+    const disabled    = (isCounterMode ? (disabledInCounter || onCooldown || onGlacisCD) : (onCooldown || onGlacisCD || noMana));
 
     const tags = [];
     if (onCooldown) {
       tags.push(`<span class="spell-cd">CD:${player.dragonCooldown}</span>`);
     } else if (onGlacisCD) {
       tags.push(`<span class="spell-cd">CD:${player.glacisCooldown}</span>`);
-    } else if (noMana) {
+    } else if (!isCounterMode && noMana) {
       tags.push(`<span class="spell-cd no-mp">No MP</span>`);
     } else {
-      if (s.manaCost > 0) tags.push(`<span class="spell-dmg">${s.manaCost}MP</span>`);
+      if (!isCounterMode && s.manaCost > 0) tags.push(`<span class="spell-dmg">${s.manaCost}MP</span>`);
       if (!isCounterMode && Array.isArray(s.damage))
         tags.push(`<span class="spell-dmg">${s.damage[0]}–${s.damage[1]}</span>`);
     }
@@ -471,6 +490,16 @@ function onCounterSpell(spell) {
     return;
   }
 
+  // VALIDATION: Only allow spells that are valid counters
+  const incoming = state.pendingSpell;
+  const isValidCounter = isTypeCounter(incoming.type, spell, defender) || 
+                         spell.type === "deflect" ||
+                         (spell.effect && ["charge", "heal", "atk_up", "def_up", "purify"].includes(spell.effect));
+  if (!isValidCounter) {
+    pushLog(`❌ ${spell.name} can't counter ${incoming.emoji} ${incoming.name}!`, "damage-line");
+    return;
+  }
+
   state.counterUsed = true;
   clearInterval(counterInterval);
 
@@ -674,20 +703,40 @@ function resolveSpell(counterSpell) {
     }
   }
 
-  // ── NEW: Elemental counter-cleansing ──
-  // Water removes Fire DoT, Ground removes Electric DoT
-  if (counterSpell && counterSpell.type === "water") {
-    const fireIdx = defender.dots.findIndex(d => d.type === "fire");
-    if (fireIdx >= 0) {
-      defender.dots.splice(fireIdx, 1);
-      pushLog(`💧 Water extinguishes the 🔥 fire DoT!`, "heal-line");
+  // ── EXPANDED: Elemental counter-cleansing ──
+  // Water removes Fire DoT, Fire removes Ice (no ice DoT but prevents freeze), Ground removes Electric DoT
+  if (counterSpell) {
+    // Water counters fire
+    if (counterSpell.type === "water") {
+      const fireIdx = defender.dots.findIndex(d => d.type === "fire");
+      if (fireIdx >= 0) {
+        defender.dots.splice(fireIdx, 1);
+        pushLog(`💧 Water extinguishes the 🔥 fire DoT!`, "heal-line");
+      }
     }
-  }
-  if (counterSpell && counterSpell.type === "ground") {
-    const elecIdx = defender.dots.findIndex(d => d.type === "electric");
-    if (elecIdx >= 0) {
-      defender.dots.splice(elecIdx, 1);
-      pushLog(`🪨 Ground absorbs the ⚡ electric DoT!`, "heal-line");
+    // Fire counters ice (removes ice type DoT if any, though ice typically doesn't have DoT)
+    if (counterSpell.type === "fire") {
+      const iceIdx = defender.dots.findIndex(d => d.type === "ice");
+      if (iceIdx >= 0) {
+        defender.dots.splice(iceIdx, 1);
+        pushLog(`🔥 Fire melts the ❄️ ice DoT!`, "heal-line");
+      }
+    }
+    // Ground removes electric
+    if (counterSpell.type === "ground") {
+      const elecIdx = defender.dots.findIndex(d => d.type === "electric");
+      if (elecIdx >= 0) {
+        defender.dots.splice(elecIdx, 1);
+        pushLog(`🪨 Ground absorbs the ⚡ electric DoT!`, "heal-line");
+      }
+    }
+    // Electric counters water (removes water type DoT if any)
+    if (counterSpell.type === "electric") {
+      const waterIdx = defender.dots.findIndex(d => d.type === "water");
+      if (waterIdx >= 0) {
+        defender.dots.splice(waterIdx, 1);
+        pushLog(`⚡ Electric evaporates the 💧 water DoT!`, "heal-line");
+      }
     }
   }
 
