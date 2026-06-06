@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Wizarding Duels",
+  "description": "Turn-based Harry Potter spell battles inspired by Pokémon. Choose your wizard and defeat the Dark Arts!",
+  "version": "1.0.0",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Wizarding Duels"
+  }
+}

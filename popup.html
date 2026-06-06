@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Wizarding Duels</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+
+  <div id="flash-overlay" class="flash-overlay"></div>
+
+  <!-- ═══════════════════════════════════════
+       SCREEN: SETUP
+  ═══════════════════════════════════════ -->
+  <div id="screen-setup" class="screen">
+    <h1 class="setup-title">⚡ Wizarding Duels ⚡</h1>
+    <p class="setup-sub">Two-player spell battle</p>
+    <div class="setup-players">
+      <div class="setup-player-block p1">
+        <div class="setup-p-label p1">Player 1</div>
+        <div class="avatar-row" id="avatar-row-0"></div>
+        <label class="setup-name-label">Wizard Name</label>
+        <input id="p1-name-input" class="setup-name-input" type="text" maxlength="18" placeholder="Player 1" />
+      </div>
+      <div class="setup-player-block p2">
+        <div class="setup-p-label p2">Player 2</div>
+        <div class="avatar-row" id="avatar-row-1"></div>
+        <label class="setup-name-label">Wizard Name</label>
+        <input id="p2-name-input" class="setup-name-input" type="text" maxlength="18" placeholder="Player 2" />
+      </div>
+    </div>
+    <button id="btn-start-game" class="btn-start-game">⚡ Begin the Duel!</button>
+    <button id="btn-start-cpu" class="btn-start-cpu">🐍 Duel the Dark Wizard!</button>
+    <p class="setup-sub" style="font-size:10px;margin-top:6px">Turn-based · 5s counter window · Mana · Crits · DoT · CPU Mode</p>
+  </div>
+
+  <!-- ═══════════════════════════════════════
+       SCREEN: BATTLE
+  ═══════════════════════════════════════ -->
+  <div id="screen-battle" class="screen hidden">
+
+    <!-- Turn header -->
+    <div class="battle-header">
+      <span id="turn-badge" class="turn-badge p0">—</span>
+    </div>
+
+    <!-- Player 2 panel (top) -->
+    <div id="player-panel-1" class="player-panel p1">
+      <div id="avatar-1" class="p-avatar">🐍</div>
+      <div class="p-details">
+        <div class="p-name-row">
+          <span id="pname-1" class="p-name p1">Player 2</span>
+          <span class="p-house">Slytherin</span>
+        </div>
+        <div class="hp-bar-wrap">
+          <span class="bar-label hp-label">HP</span>
+          <div class="hp-track"><div id="hp-fill-1" class="hp-fill hp-high" style="width:100%"></div></div>
+        </div>
+        <div id="hp-num-1" class="bar-numbers">300 / 300</div>
+        <div class="hp-bar-wrap" style="margin-top:2px">
+          <span class="bar-label mp-label">MP</span>
+          <div class="hp-track"><div id="mana-fill-1" class="mana-fill" style="width:100%"></div></div>
+        </div>
+        <div id="mana-num-1" class="bar-numbers mana-numbers">150 / 150</div>
+        <div id="status-1" class="p-status-row"></div>
+      </div>
+    </div>
+
+    <!-- Battle log -->
+    <div class="battle-log">
+      <div id="battle-log-lines"></div>
+    </div>
+
+    <!-- Player 1 panel (bottom) -->
+    <div id="player-panel-0" class="player-panel p0">
+      <div id="avatar-0" class="p-avatar">⚡</div>
+      <div class="p-details">
+        <div class="p-name-row">
+          <span id="pname-0" class="p-name p0">Player 1</span>
+          <span class="p-house">Gryffindor</span>
+        </div>
+        <div class="hp-bar-wrap">
+          <span class="bar-label hp-label">HP</span>
+          <div class="hp-track"><div id="hp-fill-0" class="hp-fill hp-high" style="width:100%"></div></div>
+        </div>
+        <div id="hp-num-0" class="bar-numbers">300 / 300</div>
+        <div class="hp-bar-wrap" style="margin-top:2px">
+          <span class="bar-label mp-label">MP</span>
+          <div class="hp-track"><div id="mana-fill-0" class="mana-fill" style="width:100%"></div></div>
+        </div>
+        <div id="mana-num-0" class="bar-numbers mana-numbers">150 / 150</div>
+        <div id="status-0" class="p-status-row"></div>
+      </div>
+    </div>
+
+    <!-- ══ UNIFIED ACTION AREA ══
+         Same spell grid used for attacking AND countering.
+         counter-info bar slides in during counter phase. -->
+    <div id="action-area" class="action-panel">
+
+      <!-- Counter-phase info bar (hidden during attack phase) -->
+      <div id="counter-info" class="counter-info hidden">
+        <div class="counter-top-row">
+          <div class="incoming-badge">
+            <span id="incoming-emoji" class="incoming-emoji">⚡</span>
+            <span>Incoming: </span>
+            <span id="incoming-name" class="incoming-name">—</span>
+            <span id="incoming-type" class="incoming-type">[—]</span>
+          </div>
+          <div class="counter-bar-wrap">
+            <span class="counter-bar-label">⏱</span>
+            <div class="counter-bar-track">
+              <div id="counter-bar-fill" class="counter-bar-fill" style="width:100%"></div>
+            </div>
+          </div>
+        </div>
+        <div id="counter-ref" class="counter-ref"></div>
+      </div>
+
+      <!-- Attack/counter header row -->
+      <div class="action-header">
+        <div id="attack-label" class="action-label">Choose your spell:</div>
+        <button id="skip-btn" class="btn-skip">⏭ Skip</button>
+      </div>
+
+      <!-- Single spell grid — wired to onAttackSpell or onCounterSpell depending on phase -->
+      <div id="attack-spell-grid"></div>
+    </div>
+
+    <!-- REMEDIUM PANEL (replaces action-area when healing) -->
+    <div id="remedium-panel" class="action-panel hidden">
+      <div class="remedium-header">
+        🌿 <span id="remedium-caster">—</span> — How much to heal?
+      </div>
+      <div class="remedium-controls">
+        <input type="range" id="heal-slider" min="1" max="150" value="50" />
+        <div class="remedium-info">
+          <span class="remedium-val">Heal <span id="heal-amount">50</span> HP</span>
+          <span class="remedium-cost">Cost: <span id="heal-cost">50</span> MP</span>
+          <span id="heal-warning" class="heal-warning hidden">⚠ Not enough MP!</span>
+        </div>
+      </div>
+      <div class="remedium-btns">
+        <button id="heal-confirm" class="btn-heal-confirm">🌿 Heal</button>
+        <button id="heal-cancel"  class="btn-heal-cancel">✕ Cancel</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════════════════
+       SCREEN: GAME OVER
+  ═══════════════════════════════════════ -->
+  <div id="screen-gameover" class="screen hidden">
+    <div id="go-icon"   class="go-icon">🏆</div>
+    <h2 id="go-title"   class="go-title">—</h2>
+    <p  id="go-winner"  class="go-winner"></p>
+    <div id="go-score"  class="go-score"></div>
+    <button id="btn-restart" class="btn-restart">⚡ Play Again</button>
+  </div>
+
+  <script src="game-data.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
