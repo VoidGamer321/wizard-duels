@@ -12,7 +12,21 @@
   <!-- ═══════════════════════════════════════
        SCREEN: SETUP
   ═══════════════════════════════════════ -->
-  <div id="screen-setup" class="screen">
+  <div id="screen-setup" class="screen" style="position: relative;">
+    
+    <!-- ── NEW: Floating Settings Corner Button ── -->
+    <!-- File Location: index.html -->
+    <button id="open-settings-popup" title="Configure Match Rules" style="
+      position: absolute; top: 15px; left: 15px; 
+      background: #1a1a1a; border: 1px solid #444; color: #ffcc00; 
+      font-size: 1.2rem; padding: 6px 10px; border-radius: 6px; 
+      cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+      display: inline-block; transform: scale(1); transition: all 0.15s ease;
+      z-index: 10;">
+     ⚙️
+    </button>
+
+
     <h1 class="setup-title">⚡ Wizarding Duels ⚡</h1>
     <p class="setup-sub">Two-player spell battle</p>
     <div class="setup-players">
@@ -31,6 +45,10 @@
     </div>
     <button id="btn-start-game" class="btn-start-game">⚡ Begin the Duel!</button>
     <button id="btn-start-cpu" class="btn-start-cpu">🐍 Duel the Dark Wizard!</button>
+    
+    <!-- ── Match History Button ── -->
+    <button id="history-main-btn" class="btn-start-game" style="margin-top: 10px; background-color: #2c3e50;">📜 View Match History</button>
+    
     <p class="setup-sub" style="font-size:10px;margin-top:6px">Turn-based · 5s counter window · Mana · Crits · DoT · CPU Mode</p>
   </div>
 
@@ -93,9 +111,7 @@
       </div>
     </div>
 
-    <!-- ══ UNIFIED ACTION AREA ══
-         Same spell grid used for attacking AND countering.
-         counter-info bar slides in during counter phase. -->
+    <!-- ══ UNIFIED ACTION AREA ══ -->
     <div id="action-area" class="action-panel">
 
       <!-- Counter-phase info bar (hidden during attack phase) -->
@@ -123,11 +139,19 @@
         <button id="skip-btn" class="btn-skip">⏭ Skip</button>
       </div>
 
-      <!-- Single spell grid — wired to onAttackSpell or onCounterSpell depending on phase -->
+      <!-- Single spell grid -->
       <div id="attack-spell-grid"></div>
     </div>
+      <!-- ── NEW: SOLUM MODAL MODE CHOOSER ── -->
+      <div id="solum-choice-panel" class="hidden" style="padding: 10px; background: #0f111a; border: 1px dashed #7d6a30; border-radius: 6px; margin-bottom: 8px; text-align: center;">
+        <div style="font-size: 11px; color: #c8a44c; font-weight: bold; margin-bottom: 6px; font-family: monospace;">🪨 CHOOSE SOLUM MODALITY (Cost: 35 MP)</div>
+        <div style="display: flex; gap: 8px;">
+          <button id="btn-solum-atk" style="flex: 1; padding: 6px; background: #2a1a12; color: #e67e22; border: 1px solid #e67e2244; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer; font-family: inherit;">⚔️ Aggressive Attack</button>
+          <button id="btn-solum-def" style="flex: 1; padding: 6px; background: #121e1a; color: #2ecc71; border: 1px solid #2ecc7144; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer; font-family: inherit;">🛡️ Earth Shield (Immunity)</button>
+        </div>
+      </div>
 
-    <!-- REMEDIUM PANEL (replaces action-area when healing) -->
+    <!-- REMEDIUM PANEL -->
     <div id="remedium-panel" class="action-panel hidden">
       <div class="remedium-header">
         🌿 <span id="remedium-caster">—</span> — How much to heal?
@@ -147,7 +171,143 @@
     </div>
 
   </div>
+  <!-- ═══════════════════════════════════════
+       ADMIN PANEL OVERLAY
+  ═══════════════════════════════════════ -->
+  <div id="admin-panel" class="admin-panel hidden">
+    <div class="admin-header">
+      <span>🔮 Archmage Command Console</span>
+      <button id="admin-close-btn">✕</button>
+    </div>
+    
+    <div class="admin-body">
+  <!-- Target Selector -->
+  <div class="admin-row">
+    <label>Target:</label>
+    <select id="admin-target">
+      <option value="0">Player 1</option>
+      <option value="1">Player 2</option>
+      <option value="all">🌍 All Players</option> <!-- NEW VALUE ADDED HERE -->
+    </select>
+  </div>
 
+      <!-- Status Effects Grid Layout (Fixed!) -->
+      <div class="admin-group">
+        <h4>Status Conditions</h4>
+        <!-- Row 1: Checkbox Toggles -->
+        <div class="admin-row" style="display: flex; gap: 12px; align-items: center; margin-bottom: 8px;">
+          <label style="display: flex; align-items: center; gap: 4px; cursor: pointer;"><input type="checkbox" id="admin-frozen" /> ❄️ Freeze</label>
+          <label style="display: flex; align-items: center; gap: 4px; cursor: pointer;"><input type="checkbox" id="admin-atkup" /> ⚔️ Atk×2</label>
+        </div>
+        <!-- Row 2: Fixed CSS Grid for Numeric Trackers & New Stone Shield Counter Stack Inputs -->
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; align-items: center;">
+          <div style="display: flex; flex-direction: column; gap: 2px;">
+            <label for="admin-defbuff" style="font-size: 9px; color: #888;"> Def Buff:</label>
+            <input type="number" id="admin-defbuff" min="0" max="3" value="0" />
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 2px;">
+            <label for="admin-darkness" style="font-size: 9px; color: #9b59b6;">🌑 Darkness:</label>
+            <input type="number" id="admin-darkness" min="0" max="5" value="0" />
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 2px;">
+            <label for="admin-radiance" style="font-size: 9px; color: #f1c40f;">✨ Radiance:</label>
+            <input type="number" id="admin-radiance" min="0" max="5" value="0" />
+          </div>
+        </div>
+        <!-- Row 3: Shield of Stone Counter -->
+        <div style="display: grid; grid-template-columns: 1fr; gap: 6px; align-items: center; margin-top: 6px;">
+          <div style="display: flex; flex-direction: column; gap: 2px;">
+            <label for="admin-shieldofstone" style="font-size: 9px; color: #c8a44c;">🪨 Shield of Stone:</label>
+            <input type="number" id="admin-shieldofstone" min="0" max="3" value="0" />
+          </div>
+        </div>
+      </div>
+
+
+      <!-- Cooldown Tracking -->
+      <div class="admin-group">
+        <h4>Spell Cooldowns (Turns)</h4>
+        <div class="admin-row">
+          <label>🐉 Drag:</label> <input type="number" id="admin-cd-dragon" min="0" max="5" />
+          <label>❄️ Glacis:</label> <input type="number" id="admin-cd-glacis" min="0" max="3" />
+          <label>↩️ Defl:</label> <input type="number" id="admin-cd-deflecto" min="0" max="3" />
+        </div>
+      </div>
+
+                  <!-- Stat Modifiers with Instant Kill Injection -->
+      <div class="admin-group">
+        <h4>Attributes</h4>
+        <div class="admin-row">
+          <label>HP:</label> <input type="number" id="admin-hp" min="0" max="300" />
+          <label>MP:</label> <input type="number" id="admin-mp" min="0" max="250" />
+        </div>
+        <!-- NEW: Immediate Extermination Matrix Row Trigger -->
+        <div class="admin-row" style="margin-top: 6px;">
+          <button id="admin-btn-instakill" style="width: 100%; background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 100%); color: #ffffff; border: 1px solid #ef4444; font-weight: bold; padding: 6px; border-radius: 4px; cursor: pointer; text-shadow: 0 1px 2px rgba(0,0,0,0.5);">💀 Invoke Instant Execution (Insta-Kill)</button>
+        </div>
+      </div>
+
+          <!-- Updated Damage Over Time Controls with Layout Hooks -->
+      <div class="admin-group">
+        <h4>Active DoTs</h4>
+        <div class="admin-row admin-dot-row fire-row" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; padding: 3px; border-radius: 4px;">
+          <label style="display: flex; align-items: center; gap: 4px;"><input type="checkbox" id="admin-dot-fire" /> 🔥 Fire</label>
+          <div style="display: flex; gap: 4px; align-items: center;">
+            <select id="admin-dot-level-fire" style="width: 80px;">
+              <option value="1">Lvl 1</option>
+              <option value="2">Lvl 2</option>
+              <option value="3">Lvl 3</option>
+            </select>
+            <input type="number" id="admin-dot-turns-fire" min="1" max="10" value="5" style="width: 40px;" title="Turns Duration" />
+          </div>
+        </div>
+        <div class="admin-row admin-dot-row elec-row" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; padding: 3px; border-radius: 4px;">
+          <label style="display: flex; align-items: center; gap: 4px;"><input type="checkbox" id="admin-dot-elec" /> ⚡ Elec</label>
+          <div style="display: flex; gap: 4px; align-items: center;">
+            <select id="admin-dot-level-elec" style="width: 80px;">
+              <option value="1">Lvl 1</option>
+              <option value="2">Lvl 2</option>
+              <option value="3">Lvl 3</option>
+            </select>
+            <input type="number" id="admin-dot-turns-elec" min="1" max="10" value="5" style="width: 40px;" title="Turns Duration" />
+          </div>
+        </div>
+        <div class="admin-row admin-dot-row drag-row" style="display: flex; justify-content: space-between; align-items: center; padding: 3px; border-radius: 4px;">
+          <label style="display: flex; align-items: center; gap: 4px;"><input type="checkbox" id="admin-dot-drag" /> 🐉 Drag</label>
+          <div style="display: flex; gap: 4px; align-items: center;">
+            <select id="admin-dot-level-drag" style="width: 80px;">
+              <option value="1">Lvl 1</option>
+              <option value="2">Lvl 2</option>
+              <option value="3">Lvl 3</option>
+            </select>
+            <input type="number" id="admin-dot-turns-dragon" min="1" max="10" value="5" style="width: 40px;" title="Turns Duration" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Force CPU Action Engine -->
+      <div class="admin-group">
+        <h4>Force CPU Actions</h4>
+        <div class="admin-row">
+          <select id="admin-force-spell" style="flex: 1;"></select>
+          <button id="admin-btn-cast" style="background: #8e44ad; color: #fff;">Cast</button>
+        </div>
+      </div>
+
+      <button id="admin-apply-btn" class="admin-main-btn">Apply Attributes</button>
+    </div>
+  </div>
+
+    <div class="battle-header" style="position: relative; display: flex; align-items: center; justify-content: space-between; padding: 0 10px;">
+      <!-- Visual Console Trigger Button -->
+      <button id="open-admin-btn" title="Open Admin Console" style="background: #1a1a2e; border: 1px solid #8e44ad; color: #d0a0f0; border-radius: 4px; padding: 1px 6px; font-size: 10px; font-family: monospace; cursor: pointer;">
+  <!-- NEW: Target wrapper for the ghost styling effect -->
+  <span id="admin-btn-emoji" class="emoji-ghost">🔮</span> Console
+</button>
+
+      <!-- ── FIXED ID: Given a completely unique identifier tracking tag ── -->
+      <div id="header-admin-indicator" class="admin-indicator-oval status-no-match">Start a match to open archmage console</div>
+    </div>
   <!-- ═══════════════════════════════════════
        SCREEN: GAME OVER
   ═══════════════════════════════════════ -->
@@ -156,10 +316,9 @@
     <h2 id="go-title"   class="go-title">—</h2>
     <p  id="go-winner"  class="go-winner"></p>
     <div id="go-score"  class="go-score"></div>
-    <button id="btn-restart" class="btn-restart">⚡ Play Again</button>
+    <button id="btn-restart" class="btn-restart">🔄 Play Again</button>
   </div>
-
-  <script src="game-data.js"></script>
-  <script src="popup.js"></script>
+ <script src="game-data.js"></script>
+ <script src="popup.js"></script>
 </body>
 </html>
